@@ -101,11 +101,19 @@ PENDING --pay ok--> PAID --ticket issued--> CONFIRMED
 | POST | /auth/login | none (form: username=email, password) | 1 |
 | GET | /users/me | USER+ | 1 |
 | GET | /health | none | 1 |
-| POST/PUT/DELETE | /venues, /events, /events/{id}/seats | ADMIN | 2 |
-| GET | /events?city=&date_from=&date_to=&category=&page=&size= | none | 2 |
-| GET | /events/{id}/seats | none | 2 |
-| POST | /bookings | USER | 2-3 |
-| GET | /bookings/me | USER | 2 |
+| POST / PATCH / DELETE | /venues, /venues/{id} | ADMIN | 2 |
+| GET | /venues?city=&page=&size=, /venues/{id} | none | 2 |
+| POST / PATCH / DELETE | /events, /events/{id} | ADMIN | 2 |
+| GET | /events?city=&category=&q=&date_from=&date_to=&sort=&page=&size= | none | 2 |
+| GET | /events/{id} (includes seats_total, seats_available) | none | 2 |
+| POST | /events/{id}/seats (grid: rows x seats_per_row) | ADMIN | 2 |
+| GET | /events/{id}/seats?status= | none | 2 |
+| POST | /bookings (optional `Idempotency-Key` header) | USER | 2 (locks: 3) |
+| GET | /bookings/me?status=&page=&size= | USER | 2 |
+| GET | /bookings/{id} | owner or ADMIN | 2 |
+| POST | /bookings/{id}/cancel | owner or ADMIN | 2 |
+
+Pagination response on every list: `{"items": [...], "total", "page", "size", "pages"}`.
 
 Error format on every endpoint:
 ```json
@@ -122,6 +130,10 @@ Error format on every endpoint:
 | 5 | Auth | Stateless JWT | Server sessions | No DB hit per request; easy to scale horizontally |
 | 6 | Consistency vs availability | Prefer consistency for seats | Prefer availability | Selling a seat twice is worse than a brief error |
 | 7 | Schema changes | Alembic migrations | `create_all()` | Versioned, repeatable, reviewable |
+| 8 | Pagination | Offset (`page`, `size`) | Cursor / keyset | Simple and lets the UI jump to page N. Cursor is faster on deep pages; revisit if lists grow huge |
+| 9 | Partial updates | PATCH with only sent fields | PUT (full replace) | Admin forms usually change one field |
+| 10 | Expired holds (Day 2) | Released lazily when seats/bookings are read | Background job | No extra process yet; Day 3 Redis TTL + Day 4 worker replace it |
+| 11 | Other users' bookings | 404 | 403 | Doesn't confirm the booking id exists |
 
 (Add a row every time you make a real decision.)
 

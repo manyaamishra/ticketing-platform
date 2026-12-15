@@ -38,6 +38,29 @@ curl localhost:8000/users/me -H "Authorization: Bearer <TOKEN>"
 curl -i localhost:8000/admin/ping -H "Authorization: Bearer <USER_TOKEN>"     # 403
 ```
 
+## Try the Day 2 flow
+Easiest: open http://localhost:8000/docs, click **Authorize**, log in as the admin, and run the requests in this order.
+```bash
+# as ADMIN: venue -> event -> seat grid (prices are in paise: 75000 = Rs 750)
+curl -X POST localhost:8000/venues -H "Authorization: Bearer <ADMIN_TOKEN>" -H "Content-Type: application/json" \
+  -d '{"name":"Palace Grounds","city":"Bengaluru","capacity":500}'
+curl -X POST localhost:8000/events -H "Authorization: Bearer <ADMIN_TOKEN>" -H "Content-Type: application/json" \
+  -d '{"venue_id":1,"name":"Rock Night","category":"music","starts_at":"2027-02-14T19:00:00+05:30","base_price":75000}'
+curl -X POST localhost:8000/events/1/seats -H "Authorization: Bearer <ADMIN_TOKEN>" -H "Content-Type: application/json" \
+  -d '{"rows":["A","B","C"],"seats_per_row":10}'
+
+# anyone: search, paginate, see seats
+curl "localhost:8000/events?city=bengaluru&category=music&sort=-price&page=1&size=10"
+curl "localhost:8000/events/1/seats?status=AVAILABLE"
+
+# as USER: book (holds the seat for 10 minutes), list, cancel
+curl -X POST localhost:8000/bookings -H "Authorization: Bearer <USER_TOKEN>" \
+  -H "Content-Type: application/json" -H "Idempotency-Key: my-unique-key-123" -d '{"seat_id":1}'
+curl localhost:8000/bookings/me -H "Authorization: Bearer <USER_TOKEN>"
+curl -X POST localhost:8000/bookings/1/cancel -H "Authorization: Bearer <USER_TOKEN>"
+```
+What each endpoint does and why: [`docs/day2.md`](docs/day2.md)
+
 ## Migrations
 ```bash
 alembic upgrade head                       # apply
@@ -61,7 +84,7 @@ docs/design.md
 
 ## Status
 - [x] Day 1: design, schema, JWT auth with USER/ADMIN roles
-- [ ] Day 2: events/bookings CRUD, search, pagination
+- [x] Day 2: events/bookings CRUD, search, pagination
 - [ ] Day 3: concurrency (row locks), Redis holds and cache
 - [ ] Day 4: async confirmations, rate limiting
 - [ ] Day 5: tests, CI, structured logging

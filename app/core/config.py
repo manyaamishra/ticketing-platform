@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     jwt_expiration_minutes: int = 60
     admin_email: str = "admin@ticketing.local"
     admin_password: str = "Admin@12345"
+    booking_hold_minutes: int = 10   # how long a PENDING booking reserves its seat
 
 
 settings = Settings()

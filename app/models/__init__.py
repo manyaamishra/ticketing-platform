@@ -76,6 +76,7 @@ class Seat(Base):
     status: Mapped[SeatStatus] = mapped_column(_enum(SeatStatus), nullable=False,
                                                default=SeatStatus.AVAILABLE,
                                                server_default="AVAILABLE")
+    event: Mapped[Event] = relationship()   # Python-side link only: no schema change
     __table_args__ = (
         UniqueConstraint("event_id", "label", name="uq_seats_event_label"),
         CheckConstraint("price >= 0", name="ck_seats_price"),
@@ -101,6 +102,7 @@ class Booking(Base):
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False,
                                                  default=_now, server_default=func.now())
+    seat: Mapped[Seat] = relationship()     # Python-side link only: no schema change
     __table_args__ = (
         CheckConstraint("status IN ('PENDING', 'PAID', 'CONFIRMED', 'CANCELLED')",
                         name="ck_bookings_status"),
